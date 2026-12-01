@@ -77,38 +77,54 @@ Cords DouglasPeucker(Point* data, std::size_t size, int64_t eps_squared)
         return Cords{ size, data };
     }
 
-    std::size_t idx{};
-    int64_t d_max{};
+    static std::size_t pending_ends[MAX_CORDS_SIZE];
+    std::size_t stack_top{};
 
-    for(std::size_t i{1}; i < size - 1; i++)
+    Cords best{ 0, data };
+    int64_t best_len{ -1 };
+
+    std::size_t first{};
+    std::size_t last{ size - 1 };
+
+    while(true)
     {
-        int64_t d = perpendicular_distance_squared(data[i], data[0], data[size - 1]);
-        if(d > d_max) 
+        std::size_t idx{};
+        int64_t d_max{};
+
+        for(std::size_t i{first + 1}; i < last; i++)
         {
-            d_max = d;
-            idx = i; 
+            int64_t d = perpendicular_distance_squared(data[i], data[first], data[last]);
+            if(d > d_max)
+            {
+                d_max = d;
+                idx = i;
+            }
         }
+
+        if(d_max > eps_squared)
+        {
+            pending_ends[stack_top++] = last;
+            last = idx;
+            continue;
+        }
+
+        int64_t len = hypotsqrd(data[first], data[last]);
+        if(len >= best_len)
+        {
+            best_len = len;
+            best = Cords{ last - first + 1, data + first };
+        }
+
+        if(stack_top == 0)
+        {
+            break;
+        }
+
+        first = last;
+        last = pending_ends[--stack_top];
     }
 
-    if(d_max > eps_squared)
-    {
-        auto left_part = DouglasPeucker(data, idx + 1, eps_squared);
-        auto right_part = DouglasPeucker(data + idx, size - idx, eps_squared);
-
-        if(hypotsqrd(left_part.data[0], left_part.data[left_part.size - 1]) > hypotsqrd(right_part.data[0], right_part.data[right_part.size - 1]))
-        {
-            return left_part;
-        }
-        else
-        {
-            return right_part;
-        }
-    }
-    else
-    {
-        return Cords{ size, data };
-    }
-
+    return best;
 }
 
 std::tuple<Point, std::size_t, int32_t, int32_t, int64_t, int64_t> TrackSession::findStartFinishPoint(std::size_t& p0_idx, int64_t eps) // put out of class
