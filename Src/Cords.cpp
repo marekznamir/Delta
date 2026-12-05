@@ -1,5 +1,7 @@
 #include "Cords.hpp"
 
+namespace Delta {
+
 int64_t hypotsqrd(Point& a, Point& b)
 {
     int64_t dx = a.x - b.x;
@@ -49,3 +51,5 @@ void Cords::push_back(const Point& point)
         size++;
     }
 }
+
+} // namespace Delta

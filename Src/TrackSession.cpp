@@ -6,14 +6,20 @@
 
 #ifdef __WIN32
 #include <chrono>
+#elif STM32H7A3xx
+#include "FreeRTOS.h"
+#include "task.h"
+#endif
+
+namespace Delta {
+
+#ifdef __WIN32
 
 auto start_time = std::chrono::high_resolution_clock::now();
 auto end_time = std::chrono::high_resolution_clock::now();
 
 #elif STM32H7A3xx
 
-#include "FreeRTOS.h"
-#include "task.h"
 TickType_t start_time;
 TickType_t end_time;
 
@@ -471,3 +477,5 @@ const Cords& TrackSession::getRefLap() const
 {
     return ref_lap;
 }
+
+} // namespace Delta

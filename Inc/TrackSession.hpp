@@ -6,6 +6,8 @@
 
 #include "Cords.hpp"
 
+namespace Delta {
+
 constexpr int64_t SF_GATE_RADIUS_MM = 12000;
 constexpr int64_t SF_GATE_RADIUS_SQ = SF_GATE_RADIUS_MM * SF_GATE_RADIUS_MM;
 
@@ -69,3 +71,5 @@ public:
     int32_t getDelta();
     const Cords& getRefLap() const;
 };
+
+} // namespace Delta

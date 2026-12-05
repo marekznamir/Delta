@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace Delta {
+
 struct Point {
     int32_t x;
     int32_t y;
@@ -34,3 +36,5 @@ struct Cords {
 
     void push_back(const Point& point);
 };
+
+} // namespace Delta

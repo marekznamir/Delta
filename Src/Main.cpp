@@ -96,7 +96,7 @@ int main()
 
     file.read(reinterpret_cast<char*>(buf.get()->data), file_size);
 
-    TrackSession track_session;
+    Delta::TrackSession track_session;
     track_session.start();
 
     auto start_time = std::chrono::steady_clock::now();
