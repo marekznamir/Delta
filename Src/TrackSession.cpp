@@ -406,7 +406,7 @@ void TrackSession::session_state_changed(SessionState destination_state)
 {
     session_state = destination_state;
 
-    ScreenId destination_screen_id;
+    ScreenId destination_screen_id = FIRST_POS;
 
     switch (destination_state) 
     {
@@ -421,9 +421,18 @@ void TrackSession::session_state_changed(SessionState destination_state)
     }
 
 
-    _request_screen(destination_screen_id);
+    _request_screen_callback(destination_screen_id);
 }
 
+TrackSession::TrackSession(std::function<void(ScreenId)> request_screen_callback) : _request_screen_callback(request_screen_callback)
+{
+
+}
+
+void TrackSession::set_request_screen_callback(std::function<void(ScreenId)> request_screen_callback)
+{
+    _request_screen_callback = request_screen_callback;
+}
 
 void TrackSession::start()
 {

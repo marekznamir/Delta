@@ -69,9 +69,14 @@ private:
     void learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot);
     void normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot);
 
-    std::function<void(uint8_t)> _request_screen;
+    std::function<void(ScreenId)> _request_screen_callback;
     void session_state_changed(SessionState destination_state);
 public:
+    TrackSession() = default;
+    TrackSession(std::function<void(ScreenId)> request_screen_callback);
+
+    void set_request_screen_callback(std::function<void(ScreenId)> request_screen_callback);
+
     void start();
 
     void processData(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot,
