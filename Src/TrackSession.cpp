@@ -466,3 +466,8 @@ int32_t TrackSession::getDelta()
 {
     return delta;
 }
+
+const Cords& TrackSession::getRefLap() const
+{
+    return ref_lap;
+}

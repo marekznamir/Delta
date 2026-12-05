@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstddef>
 #include <cstdint>
 
@@ -28,7 +30,7 @@ constexpr std::size_t MAX_CORDS_SIZE = 6000; // 10 minutes of driving at 10hz
 
 struct Cords {
     std::size_t size{};
-    Point* data;
+    Point* data = nullptr;
 
     void push_back(const Point& point);
 };

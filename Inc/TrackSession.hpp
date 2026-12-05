@@ -1,3 +1,5 @@
+#pragma once
+
 #include <cstdint>
 #include <utility>
 #include <tuple>
@@ -66,4 +68,5 @@ public:
                      uint8_t fixType = 3, bool gnssFixOK = true, uint32_t sAcc = 0);   
 
     int32_t getDelta();
+    const Cords& getRefLap() const;
 };
