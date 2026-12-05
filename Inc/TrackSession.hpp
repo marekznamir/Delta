@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <utility>
 #include <tuple>
+#include <functional>
 
 #include "Cords.hpp"
 
@@ -15,6 +16,13 @@ using SessionState = uint8_t;
 constexpr uint8_t NORMAL = 0x00;
 constexpr uint8_t LEARNING = 0x01;
 constexpr uint8_t FIRST_POS = 0x02;
+
+using ScreenId = uint8_t;
+
+constexpr uint8_t MAIN_SCREEN = 0x00;
+constexpr uint8_t TERMINAL_SCREEN = 0x01;
+constexpr uint8_t SETTINGS_SCREEN = 0x02;
+constexpr uint8_t LEARNING_SCREEN = 0x03;
 
 class TrackSession {
 private:
@@ -61,7 +69,8 @@ private:
     void learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot);
     void normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot);
 
-    
+    std::function<void(uint8_t)> _request_screen;
+    void session_state_changed(SessionState destination_state);
 public:
     void start();
 
@@ -72,4 +81,4 @@ public:
     const Cords& getRefLap() const;
 };
 
-} // namespace Delta
+} 

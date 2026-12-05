@@ -218,7 +218,7 @@ void TrackSession::findFirstPos(int32_t& lat, int32_t& lon, int32_t& height, int
     double lat0_rad = (static_cast<double>(lat0) / 10000000.0) * (M_PI / 180.0);
     cos_lat0 = static_cast<int64_t>(std::cos(lat0_rad) * 1000000.0);
 
-    session_state = LEARNING;
+    session_state_changed(LEARNING);
 
     startTimer();
 }
@@ -263,7 +263,7 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
     {
         if (curr_point.inRange(ref_lap.data[i]) && curr_point.isSameDirection(ref_lap.data[i]))
         {
-            session_state = NORMAL;
+            session_state_changed(NORMAL);
 
             auto t_loop_start = ref_lap.data[i].t;
             auto t_loop_end   = curr_point.t;
@@ -402,11 +402,33 @@ void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& 
     curr_lap.push_back(curr_point);
 }
 
+void TrackSession::session_state_changed(SessionState destination_state)
+{
+    session_state = destination_state;
+
+    ScreenId destination_screen_id;
+
+    switch (destination_state) 
+    {
+        case NORMAL:
+            destination_screen_id = TERMINAL_SCREEN;
+            break;
+        case LEARNING:
+            destination_screen_id = LEARNING_SCREEN;
+            break;
+        case FIRST_POS:
+            break;
+    }
+
+
+    _request_screen(destination_screen_id);
+}
+
 
 void TrackSession::start()
 {
     // find nearest track, if not set to first_pos to find reference lon0 & lat0
-    session_state = FIRST_POS;
+    session_state_changed(FIRST_POS);
     static Point ref_buf[MAX_CORDS_SIZE];
     static Point curr_buf[MAX_CORDS_SIZE];
 
