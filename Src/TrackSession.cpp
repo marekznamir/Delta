@@ -212,7 +212,7 @@ void TrackSession::findFirstPos(int32_t& lat, int32_t& lon, int32_t& height, int
     double lat0_rad = (static_cast<double>(lat0) / 10000000.0) * (M_PI / 180.0);
     cos_lat0 = static_cast<int64_t>(std::cos(lat0_rad) * 1000000.0);
 
-    session_state = SessionState::LEARNING;
+    session_state = LEARNING;
 
     startTimer();
 }
@@ -257,7 +257,7 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
     {
         if (curr_point.inRange(ref_lap.data[i]) && curr_point.isSameDirection(ref_lap.data[i]))
         {
-            session_state = SessionState::NORMAL;
+            session_state = NORMAL;
 
             auto t_loop_start = ref_lap.data[i].t;
             auto t_loop_end   = curr_point.t;
@@ -400,7 +400,7 @@ void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& 
 void TrackSession::start()
 {
     // find nearest track, if not set to first_pos to find reference lon0 & lat0
-    session_state = SessionState::FIRST_POS;
+    session_state = FIRST_POS;
     static Point ref_buf[MAX_CORDS_SIZE];
     static Point curr_buf[MAX_CORDS_SIZE];
 
@@ -443,18 +443,18 @@ void TrackSession::processData(int32_t& lat, int32_t& lon, int32_t& height, int3
 
     switch(session_state)
     {
-        case SessionState::NORMAL:
+        case NORMAL:
         {
             normal(lat, lon, height, velN, velE, headMot);
             break;
         }
 
-        case SessionState::LEARNING:
+        case LEARNING:
         {
             learning(lat, lon, height, velN, velE, headMot);
             break;
         }
-        case SessionState::FIRST_POS:
+        case FIRST_POS:
         {
             findFirstPos(lat, lon, height, velN, velE, headMot);
             break;

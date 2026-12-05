@@ -9,11 +9,10 @@
 constexpr int64_t SF_GATE_RADIUS_MM = 12000;
 constexpr int64_t SF_GATE_RADIUS_SQ = SF_GATE_RADIUS_MM * SF_GATE_RADIUS_MM;
 
-enum class SessionState {
-    NORMAL,
-    LEARNING,
-    FIRST_POS
-};
+using SessionState = uint8_t;
+constexpr uint8_t NORMAL = 0x00;
+constexpr uint8_t LEARNING = 0x01;
+constexpr uint8_t FIRST_POS = 0x02;
 
 class TrackSession {
 private:
