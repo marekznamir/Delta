@@ -292,6 +292,22 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
             curr_lap.size = 0;
             has_prev_sf_proj = false;
             wait_first_cross = true;
+
+            TrackData track_data;
+            track_data.lat0 = lat0;
+            track_data.lon0 = lon0;
+            track_data.sf_dir_x = sf_dir_x;
+            track_data.sf_dir_y = sf_dir_y;
+            track_data.sf_x = sf_point.x;
+            track_data.sf_y = sf_point.y;
+            track_data.sf_head_mot = sf_point.headMot;
+            track_data.fastest_lap = fastest_lap;
+
+            if (_request_track_save_callback)
+            {
+                _request_track_save_callback(track_data);
+            }
+
             break;
         }
     }
@@ -396,7 +412,7 @@ void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& 
     }
 
     last_ref_idx = min_idx;
-    
+
     delta = static_cast<int32_t>(static_cast<int64_t>(curr_point.t) - static_cast<int64_t>(ref_lap.data[min_idx].t));
 
     curr_lap.push_back(curr_point);
@@ -436,6 +452,11 @@ TrackSession::TrackSession(std::function<void(ScreenId)> request_screen_callback
 void TrackSession::set_request_screen_callback(std::function<void(ScreenId)> request_screen_callback)
 {
     _request_screen_callback = request_screen_callback;
+}
+
+void TrackSession::set_request_track_save_callback(std::function<void(const TrackData&)> request_track_save_callback)
+{
+    _request_track_save_callback = std::move(request_track_save_callback);
 }
 
 void TrackSession::start()

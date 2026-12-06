@@ -24,6 +24,17 @@ constexpr uint8_t TERMINAL_SCREEN = 0x01;
 constexpr uint8_t SETTINGS_SCREEN = 0x02;
 constexpr uint8_t LEARNING_SCREEN = 0x03;
 
+struct TrackData {
+    int64_t lat0;
+    int64_t lon0;
+    int64_t sf_dir_x;
+    int64_t sf_dir_y;
+    int32_t sf_x; // from Point
+    int32_t sf_y; // from Point
+    int32_t sf_head_mot; // from Point
+    uint32_t fastest_lap;
+};
+
 class TrackSession {
 private:
     SessionState session_state;
@@ -70,12 +81,15 @@ private:
     void normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot);
 
     std::function<void(ScreenId)> _request_screen_callback;
+    std::function<void(const TrackData&)> _request_track_save_callback;
+
     void session_state_changed(SessionState destination_state);
 public:
     TrackSession() = default;
     TrackSession(std::function<void(ScreenId)> request_screen_callback);
 
     void set_request_screen_callback(std::function<void(ScreenId)> request_screen_callback);
+    void set_request_track_save_callback(std::function<void(const TrackData&)> request_track_save_callback);
 
     void start();
 
