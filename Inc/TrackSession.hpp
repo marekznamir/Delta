@@ -82,6 +82,8 @@ private:
 
     std::function<void(ScreenId)> _request_screen_callback;
     std::function<void(const TrackData&)> _request_track_save_callback;
+    std::function<void(const Cords*)> _request_fastest_lap_save_callback;
+    std::function<void(const Cords*)> _request_session_log_append_callback;
 
     void session_state_changed(SessionState destination_state);
 public:
@@ -90,6 +92,8 @@ public:
 
     void set_request_screen_callback(std::function<void(ScreenId)> request_screen_callback);
     void set_request_track_save_callback(std::function<void(const TrackData&)> request_track_save_callback);
+    void set_request_fastest_lap_save_callback(std::function<void(const Cords*)> request_fastest_lap_save_callback);
+    void set_request_session_log_append_callback(std::function<void(const Cords*)> request_session_log_append_callback);
 
     void start();
 

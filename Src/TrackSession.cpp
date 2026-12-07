@@ -1,7 +1,9 @@
 #include "TrackSession.hpp"
 
+#include <functional>
 #include <math.h>
 #include <algorithm>
+#include <cstring>
 #include <tuple>
 
 #ifdef __WIN32
@@ -16,24 +18,58 @@ namespace Delta {
 #ifdef __WIN32
 
 auto start_time = std::chrono::high_resolution_clock::now();
+auto session_start_time = std::chrono::high_resolution_clock::now();
 auto end_time = std::chrono::high_resolution_clock::now();
 
 #elif STM32H7A3xx
 
 TickType_t start_time;
+TickType_t session_start_time;
 TickType_t end_time;
 
 #endif
+
+static uint32_t getElapsedLapMs()
+{
+    #ifdef __WIN32
+
+    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>
+        (std::chrono::high_resolution_clock::now() - start_time).count());
+
+    #elif STM32H7A3xx
+
+    TickType_t ticks_elapsed = xTaskGetTickCount() - start_time;
+    return static_cast<uint32_t>(ticks_elapsed * portTICK_PERIOD_MS);
+
+    #endif
+}
+
+static uint32_t getElapsedSessionMs()
+{
+    #ifdef __WIN32
+
+    return static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>
+        (std::chrono::high_resolution_clock::now() - session_start_time).count());
+
+    #elif STM32H7A3xx
+
+    TickType_t ticks_elapsed = xTaskGetTickCount() - session_start_time;
+    return static_cast<uint32_t>(ticks_elapsed * portTICK_PERIOD_MS);
+
+    #endif
+}
 
 void TrackSession::startTimer()
 {
     #ifdef __WIN32
 
     start_time = std::chrono::high_resolution_clock::now();
+    session_start_time = start_time;
 
     #elif STM32H7A3xx
 
     start_time = xTaskGetTickCount();
+    session_start_time = start_time;
 
     #endif
 }
@@ -225,19 +261,14 @@ void TrackSession::findFirstPos(int32_t& lat, int32_t& lon, int32_t& height, int
 
 void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot)
 {
+    if (ref_lap.data == nullptr || curr_lap.data == nullptr)
+    {
+        return;
+    }
+
     if (ref_lap.size < MAX_CORDS_SIZE)
     {
-        #ifdef __WIN32
-
-        uint32_t t = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>
-            (std::chrono::high_resolution_clock::now() - start_time).count());
-        
-        #elif STM32H7A3xx
-
-        TickType_t ticks_elapsed = xTaskGetTickCount() - start_time;    
-        uint32_t t = static_cast<uint32_t>(ticks_elapsed * portTICK_PERIOD_MS);
-
-        #endif
+        uint32_t t = getElapsedLapMs();
 
         auto [x, y] = gpstoxy(lat, lon);
         ref_lap.push_back(Point(x, y, t, headMot));
@@ -267,7 +298,11 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
 
             auto t_loop_start = ref_lap.data[i].t;
             auto t_loop_end   = curr_point.t;
-            
+
+            // Preserve chronological learning trajectory before findStartFinishPoint() rotates ref_lap
+            curr_lap.size = ref_lap.size;
+            std::memcpy(curr_lap.data, ref_lap.data, ref_lap.size * sizeof(Point));
+
             std::size_t lap_size  = ref_lap.size - i;
 
             std::size_t sf_idx;
@@ -289,7 +324,6 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
             }
             ref_lap.size = lap_size;
             fastest_lap  = t_loop_end - t_loop_start;
-            curr_lap.size = 0;
             has_prev_sf_proj = false;
             wait_first_cross = true;
 
@@ -308,6 +342,18 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
                 _request_track_save_callback(track_data);
             }
 
+            if (_request_fastest_lap_save_callback)
+            {
+                _request_fastest_lap_save_callback(&ref_lap);
+            }
+
+            if (_request_session_log_append_callback)
+            {
+                _request_session_log_append_callback(&curr_lap);
+            }
+
+            curr_lap.size = 0;
+
             break;
         }
     }
@@ -315,20 +361,23 @@ void TrackSession::learning(int32_t& lat, int32_t& lon, int32_t& height, int32_t
 
 void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& velN, int32_t& velE, int32_t& headMot)
 {
-    #ifdef __WIN32
+    if (ref_lap.data == nullptr || curr_lap.data == nullptr)
+    {
+        return;
+    }
 
-    uint32_t t = static_cast<uint32_t>(std::chrono::duration_cast<std::chrono::milliseconds>
-        (std::chrono::high_resolution_clock::now() - start_time).count());
-        
-    #elif STM32H7A3xx
-
-    TickType_t ticks_elapsed = xTaskGetTickCount() - start_time;    
-    uint32_t t = static_cast<uint32_t>(ticks_elapsed * portTICK_PERIOD_MS);
-
-    #endif
+    uint32_t t = getElapsedLapMs();
+    uint32_t session_t = getElapsedSessionMs();
 
     auto [x, y] = gpstoxy(lat, lon);
     Point curr_point(x, y, t, headMot);
+
+    if (_request_session_log_append_callback)
+    {
+        Point session_point(x, y, session_t, headMot);
+        const Cords single_point{ 1, &session_point };
+        _request_session_log_append_callback(&single_point);
+    }
 
     in_sf_gate = hypotsqrd(curr_point, sf_point) < SF_GATE_RADIUS_SQ;
 
@@ -375,6 +424,11 @@ void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& 
             fastest_lap = lap_time;
             std::swap(curr_lap.data, ref_lap.data);
             ref_lap.size = curr_lap.size;
+
+            if (_request_fastest_lap_save_callback)
+            {
+                _request_fastest_lap_save_callback(&ref_lap);
+            }
         }
 
         last_ref_idx = 0;
@@ -395,7 +449,7 @@ void TrackSession::normal(int32_t& lat, int32_t& lon, int32_t& height, int32_t& 
 
     constexpr std::size_t WINDOW_BACK = 50; // how many points forward and backwards to check
     constexpr std::size_t WINDOW_FWD  = 50;
-    // add, when max distance is at last idx, take larger probe!!!!!!
+    // add, when max distance is at last idx, take larger probe!!!!!! TODO
     std::size_t start_idx = (last_ref_idx > WINDOW_BACK) ? (last_ref_idx - WINDOW_BACK) : 0; // to eliminate before 0
     std::size_t end_idx   = std::min(ref_lap.size - 1, last_ref_idx + WINDOW_FWD); // to get maximum last point
 
@@ -459,9 +513,18 @@ void TrackSession::set_request_track_save_callback(std::function<void(const Trac
     _request_track_save_callback = std::move(request_track_save_callback);
 }
 
+void TrackSession::set_request_fastest_lap_save_callback(std::function<void(const Cords*)> request_fastest_lap_save_callback)
+{
+    _request_fastest_lap_save_callback = std::move(request_fastest_lap_save_callback);
+}
+
+void TrackSession::set_request_session_log_append_callback(std::function<void(const Cords*)> request_session_log_append_callback)
+{
+    _request_session_log_append_callback = std::move(request_session_log_append_callback);
+}
+
 void TrackSession::start()
 {
-    // find nearest track, if not set to first_pos to find reference lon0 & lat0
     session_state_changed(FIRST_POS);
     static Point ref_buf[MAX_CORDS_SIZE];
     static Point curr_buf[MAX_CORDS_SIZE];
@@ -472,6 +535,7 @@ void TrackSession::start()
     curr_lap.size = 0;
 
     moving_samples_count = 0;
+    lap_count = 0;
     sf_dir_x = 0;
     sf_dir_y = 0;
 
